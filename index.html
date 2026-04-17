@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Efisiensi Anggaran WFH · Dasbor Integral | Instansi Pemerintah</title>
+    <!-- Chart.js & Font Awesome -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- html2canvas untuk export PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: #eef2f9;
+            transition: all 0.2s;
+        }
+
+        /* SIDEBAR MODERN (3 strip / hamburger menu) */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: linear-gradient(180deg, #0a2b3f 0%, #0f3b4f 100%);
+            backdrop-filter: blur(2px);
+            z-index: 1000;
+            transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 8px 0 30px rgba(0, 0, 0, 0.2);
+            padding: 28px 20px;
+            color: #f0f6fa;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar h3 {
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #2ecc71;
+            display: inline-block;
+            padding-bottom: 6px;
+            margin-bottom: 28px;
+        }
+
+        .sidebar-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 12px;
+            margin: 8px 0;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .sidebar-menu-item i {
+            width: 28px;
+            font-size: 1.2rem;
+        }
+
+        .sidebar-menu-item:hover {
+            background: #2c7da0;
+            transform: translateX(6px);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* header area dengan tombol hamburger */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .menu-icon {
+            background: #0b3b5f;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .menu-icon:hover {
+            background: #1f6e8c;
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+
+        /* header utama */
+        .header {
+            background: linear-gradient(135deg, #0b3b5f, #1b4f72);
+            color: white;
+            padding: 24px 28px;
+            border-radius: 32px;
+            margin-bottom: 28px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            flex: 1;
+        }
+
+        .header h1 {
+            font-size: 1.7rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: #2ecc71;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 12px;
+        }
+
+        /* stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03);
+            transition: all 0.25s ease;
+            border-left: 6px solid #2c7da0;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.12);
+        }
+
+        .card .value {
+            font-size: 2.3rem;
+            font-weight: 800;
+            color: #0b3b5f;
+            letter-spacing: -0.5px;
+        }
+
+        /* panel kontrol modern */
+        .control-panel {
+            background: white;
+            border-radius: 28px;
+            padding: 20px 28px;
+            margin-bottom: 32px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.02);
+        }
+
+        .slider-group {
+            flex: 2;
+            min-width: 220px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 10px;
+            background: #cbd5e1;
+        }
+
+        .value-display {
+            font-weight: 700;
+            margin-top: 8px;
+            color: #1e6f5c;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #eef2fa;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1b4f72;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0e3a54;
+            transform: scale(0.97);
+        }
+
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-box {
+            background: white;
+            border-radius: 28px;
+            padding: 18px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.03);
+            transition: 0.2s;
+        }
+
+        .integral-detail {
+            background: #e4edf5;
+            border-radius: 24px;
+            padding: 20px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 0.7rem;
+            color: #4b6a7c;
+        }
+
+        @media (max-width: 800px) {
+            .chart-row {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 16px;
+            }
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1f3a4b;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            z-index: 1200;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: 0.2s;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="overlay" id="overlay"></div>
+    <div class="sidebar" id="sidebar">
+        <h3><i class="fas fa-chart-pie"></i> Menu Tools</h3>
+        <div class="sidebar-menu-item" id="exportPNGbtn">
+            <i class="fas fa-camera"></i> <span>Export sebagai PNG</span>
+        </div>
+        <div class="sidebar-menu-item" id="exportCSVbtn">
+            <i class="fas fa-file-csv"></i> <span>Export Data CSV</span>
+        </div>
+        <div class="sidebar-menu-item" id="resetParams">
+            <i class="fas fa-undo-alt"></i> <span>Reset ke Default</span>
+        </div>
+        <div class="sidebar-menu-item" id="aboutInfo">
+            <i class="fas fa-info-circle"></i> <span>Tentang Model Integral</span>
+        </div>
+        <div style="margin-top: 40px; font-size: 0.7rem; opacity: 0.6; text-align: center;">
+            <i class="fas fa-square-root-alt"></i> Metode Simpson 1/3
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="top-bar">
+            <div class="menu-icon" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="header" style="margin-bottom:0;">
+                <h1><i class="fas fa-chart-line"></i> Dasbor Efisiensi Anggaran Operasional</h1>
+                <p>Integral akumulasi penghematan · Perbandingan WFO vs WFH · Instansi Pemerintah</p>
+                <div class="badge"><i class="fas fa-calculator"></i> Integral Numerik (Simpson) + Optimasi O(N)</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="slider-group">
+                <label><i class="fas fa-calendar-alt"></i> Durasi WFH (hari kerja)</label>
+                <input type="range" id="durasiSlider" min="1" max="60" value="22" step="1">
+                <div class="value-display" id="durasiValue">22 hari kerja</div>
+            </div>
+            <div class="btn-group">
+                <button class="btn" id="shortcut30"><i class="fas fa-chart-simple"></i> 30 Hari</button>
+                <button class="btn" id="shortcut60"><i class="fas fa-chart-line"></i> 60 Hari</button>
+            </div>
+            <div class="info-teks" style="background:#eef2fa; padding:8px 18px; border-radius:40px;">
+                <i class="fas fa-lightbulb"></i> WFO: 9.8+0.6·sin(t) | WFH: 2.5+0.4·e^{-0.08t}
+            </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="chart-row">
+            <div class="chart-box">
+                <h3><i class="fas fa-waveform"></i> Laju Pengeluaran Harian (juta Rp)</h3>
+                <canvas id="rateChart" width="400" height="250"></canvas>
+            </div>
+            <div class="chart-box">
+                <h3><i class="fas fa-chart-area"></i> Akumulasi Total Pengeluaran (Integral)</h3>
+                <canvas id="cumulativeChart" width="400" height="250"></canvas>
+            </div>
+        </div>
+
+        <div class="integral-detail">
+            <h4><i class="fas fa-square-root-alt"></i> Perhitungan Integral & Penghematan</h4>
+            <p style="margin-bottom: 12px;"><strong>Total Penghematan (S)</strong> = ∫₀ᵀ [ Laju_WFO(t) − Laju_WFH(t) ]
+                dt<br>
+                Metode Simpson 1/3 numerik, akurasi tinggi, dan komputasi inkremental O(N).</p>
+            <div id="integralExplanation"
+                style="font-size: 0.9rem; background: #ffffffc9; padding: 14px; border-radius: 20px;"></div>
+        </div>
+        <footer><i class="fas fa-chart-simple"></i> Dasbor analisis efisiensi | Model kontinu + fitur export & sidebar
+        </footer>
+    </div>
+    <div id="toastMsg" class="toast-msg"></div>
+
+    <script>
+        // ========== FUNGSI MODEL ==========
+        function rateWFO(t) { return 9.8 + 0.6 * Math.sin(t * 0.8); }
+        function rateWFH(t) { return 2.5 + 0.4 * Math.exp(-0.08 * t); }
+        function savingRate(t) { return rateWFO(t) - rateWFH(t); }
+
+        // INTEGRAL SIMPSON CEPAT (digunakan hanya untuk sekali hitung total akhir)
+        function integralSimpson(f, a, b, n = 200) {
+            if (n % 2 !== 0) n++;
+            let h = (b - a) / n;
+            let sum = f(a) + f(b);
+            for (let i = 1; i < n; i++) {
+                let x = a + i * h;
+                sum += (i % 2 === 0) ? 2 * f(x) : 4 * f(x);
+            }
+            return (h / 3) * sum;
+        }
+
+        // ========== OPTIMASI: generate data kumulatif INCREMENTAL (O(N)) ==========
+        // Menghasilkan array cumulative dengan metode trapezoid/simpson incremental? 
+        // Kita gunakan pendekatan akumulasi integral parsial dengan Simpson untuk setiap langkah, tapi kita reuse dengan pendekatan incremental berbasis array
+        // Solusi optimal: hitung nilai integral dari 0 ke t untuk setiap integer t dengan teknik Simpson terpisah? tapi tetap akan O(T²) jika dipanggil ulang.
+        // Perbaikan: buat fungsi computeCumulativeArray yang menggunakan metode Simpson bertahap dengan menyimpan hasil sebelumnya.
+        function computeCumulativeArray(rateFunc, maxDays, stepsPerDay = 40) {
+            let cumArray = [0]; // cumArray[0] = 0
+            let prevT = 0;
+            let prevIntegral = 0;
+            for (let day = 1; day <= maxDays; day++) {
+                // Hitung integral dari prevT ke day dengan Simpson (subdivisi smooth)
+                let integralSegmen = integralSimpson(rateFunc, prevT, day, Math.max(20, stepsPerDay));
+                let currentTotal = prevIntegral + integralSegmen;
+                cumArray.push(currentTotal);
+                prevIntegral = currentTotal;
+                prevT = day;
+            }
+            return cumArray; // index 0 untuk t=0, index 1 untuk t=1 ... index maxDays untuk t=maxDays
+        }
+
+        // Untuk mendapatkan data laju harian (point)
+        function getRateSeries(hariMax) {
+            let x = [], yWFO = [], yWFH = [];
+            for (let i = 0; i <= hariMax; i++) {
+                x.push(i);
+                yWFO.push(rateWFO(i));
+                yWFH.push(rateWFH(i));
+            }
+            return { x, yWFO, yWFH };
+        }
+
+        // State chart
+        let rateChartObj = null, cumulativeChartObj = null;
+        let currentT = 22;
+
+        // Update all dashboard dengan optimasi
+        function updateDashboard() {
+            let slider = document.getElementById("durasiSlider");
+            let T = parseInt(slider.value);
+            currentT = T;
+            document.getElementById("durasiValue").innerHTML = T + " hari kerja";
+
+            // Hitung total pengeluaran dengan simpson biasa (akurat)
+            let totalWFO = integralSimpson(rateWFO, 0, T, 200);
+            let totalWFH = integralSimpson(rateWFH, 0, T, 200);
+            let totalPenghematan = totalWFO - totalWFH;
+            let persenEfisiensi = (totalPenghematan / totalWFO) * 100;
+            let avgDailySaving = totalPenghematan / T;
+
+            // Update kartu dengan format pemisah ribuan (lebih rapi)
+            const formatRp = (val) => val.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            document.getElementById("statsGrid").innerHTML = `
+                <div class="card"><h3><i class="fas fa-building"></i> Total Anggaran WFO</h3><div class="value">Rp ${formatRp(totalWFO)} Jt</div><div class="sub">Jika 100% kerja kantor</div></div>
+                <div class="card"><h3><i class="fas fa-home"></i> Total Anggaran WFH</h3><div class="value">Rp ${formatRp(totalWFH)} Jt</div><div class="sub">Selama ${T} hari WFH</div></div>
+                <div class="card"><h3><i class="fas fa-coins"></i> Estimasi Penghematan</h3><div class="value">Rp ${formatRp(totalPenghematan)} Jt</div><div class="sub">${persenEfisiensi.toFixed(1)}% lebih hemat</div></div>
+                <div class="card"><h3><i class="fas fa-chart-line"></i> Rata-rata Hemat/Hari</h3><div class="value">Rp ${formatRp(avgDailySaving)} Jt</div><div class="sub">per hari kerja</div></div>
+            `;
+
+            document.getElementById("integralExplanation").innerHTML = `
+                <strong>∫ Rumus Integral:</strong> Penghematan = ∫₀<sup>${T}</sup> (Laju_WFO - Laju_WFH) dt <br>
+                ≈ <strong>${totalPenghematan.toFixed(2)} juta rupiah</strong> (Simpson 1/3)<br>
+                ➜ Total belanja operasional jika WFO : ${totalWFO.toFixed(2)} juta<br>
+                ➜ Total belanja operasional jika WFH : ${totalWFH.toFixed(2)} juta<br>
+                📈 Efisiensi anggaran mencapai <strong>${persenEfisiensi.toFixed(2)}%</strong> selama periode WFH.
+            `;
+
+            // Data laju harian
+            let rateSeries = getRateSeries(T);
+            updateRateChart(rateSeries.x, rateSeries.yWFO, rateSeries.yWFH);
+
+            // Data kumulatif dengan metode incremental (optimal)
+            let cumWFO_arr = computeCumulativeArray(rateWFO, T, 30);
+            let cumWFH_arr = computeCumulativeArray(rateWFH, T, 30);
+            let daysAxis = Array.from({ length: T + 1 }, (_, i) => i);
+            let cumSaving_arr = cumWFO_arr.map((v, idx) => v - cumWFH_arr[idx]);
+            updateCumulativeChart(daysAxis, cumWFO_arr, cumWFH_arr, cumSaving_arr);
+        }
+
+        function updateRateChart(days, wfoRates, wfhRates) {
+            let ctx = document.getElementById('rateChart').getContext('2d');
+            if (rateChartObj) rateChartObj.destroy();
+            rateChartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [
+                        { label: 'WFO (juta Rp/hari)', data: wfoRates, borderColor: '#e67e22', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2.5, pointRadius: 1.5 },
+                        { label: 'WFH (juta Rp/hari)', data: wfhRates, borderColor: '#2ecc71', backgroundColor: 'transparent', tension: 0.2, borderWidth: 2.5, pointRadius: 1.5 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: Rp ${ctx.raw.toFixed(2)} juta` } } },
+                    scales: { y: { title: { display: true, text: 'Juta Rupiah / hari' } }, x: { title: { display: true, text: 'Hari ke-' } } }
+                }
+            });
+        }
+
+        function updateCumulativeChart(days, cumWFO, cumWFH, cumSaving) {
+            let ctx = document.getElementById('cumulativeChart').getContext('2d');
+            if (cumulativeChartObj) cumulativeChartObj.destroy();
+            cumulativeChartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [
+                        { label: 'Akumulasi WFO (juta Rp)', data: cumWFO, borderColor: '#d35400', backgroundColor: 'rgba(211,84,0,0.05)', fill: true, tension: 0.2, borderWidth: 2 },
+                        { label: 'Akumulasi WFH (juta Rp)', data: cumWFH, borderColor: '#27ae60', backgroundColor: 'rgba(46,204,113,0.05)', fill: true, tension: 0.2, borderWidth: 2 },
+                        { label: 'Akumulasi Penghematan', data: cumSaving, borderColor: '#2980b9', backgroundColor: 'transparent', borderDash: [6, 6], tension: 0.2, borderWidth: 2.5 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: Rp ${ctx.raw.toFixed(2)} juta` } } },
+                    scales: { y: { title: { display: true, text: 'Total Akumulasi (juta Rp)' } }, x: { title: { display: true, text: 'Hari ke-' } } }
+                }
+            });
+        }
+
+        // ========== EKSPORT FUNGSI ==========
+        function showToast(msg) {
+            let toast = document.getElementById('toastMsg');
+            toast.style.opacity = '1';
+            toast.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+            setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+        }
+
+        async function exportAsPNG() {
+            showToast("Menyiapkan screenshot...");
+            try {
+                const element = document.querySelector('.container');
+                const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#f0f4f8' });
+                const link = document.createElement('a');
+                link.download = `dashboard_efisiensi_${currentT}hari.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                showToast("Berhasil export PNG!");
+            } catch (e) { showToast("Gagal export PNG"); }
+        }
+
+        function exportToCSV() {
+            let T = currentT;
+            let days = [];
+            let wfoRates = [], wfhRates = [];
+            for (let i = 0; i <= T; i++) {
+                days.push(i);
+                wfoRates.push(rateWFO(i));
+                wfhRates.push(rateWFH(i));
+            }
+            let cumWFO_arr = computeCumulativeArray(rateWFO, T, 30);
+            let cumWFH_arr = computeCumulativeArray(rateWFH, T, 30);
+            let savingArr = cumWFO_arr.map((v, idx) => v - cumWFH_arr[idx]);
+            let rows = [["Hari ke", "Laju WFO (jt)", "Laju WFH (jt)", "Kumulatif WFO", "Kumulatif WFH", "Akumulasi Hemat"]];
+            for (let i = 0; i <= T; i++) {
+                rows.push([days[i], wfoRates[i].toFixed(2), wfhRates[i].toFixed(2), cumWFO_arr[i].toFixed(2), cumWFH_arr[i].toFixed(2), savingArr[i].toFixed(2)]);
+            }
+            let csvContent = rows.map(row => row.join(",")).join("\n");
+            let blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+            let link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `data_efisiensi_${T}hari.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast("Export CSV berhasil!");
+        }
+
+        function resetToDefault() {
+            let slider = document.getElementById("durasiSlider");
+            slider.value = "22";
+            updateDashboard();
+            showToast("Reset ke default (22 hari)");
+        }
+
+        function showModelInfo() {
+            alert("📐 Model Integral Numerik (Simpson 1/3)\n\nWFO: 9.8 + 0.6·sin(0.8t) juta/hari (fluktuasi operasional)\nWFH: 2.5 + 0.4·e^{-0.08t} juta/hari (penyesuaian)\n\nTotal penghematan = integral selisih laju. Metode Simpson menjamin akurasi tinggi. Dashboard sudah dioptimasi O(N) incremental untuk kumulatif.");
+        }
+
+        // ========== SIDEBAR & UI INTERAKSI ==========
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('overlay').classList.remove('active');
+        }
+        function openSidebar() {
+            document.getElementById('sidebar').classList.add('open');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        window.onload = () => {
+            updateDashboard();
+            const slider = document.getElementById("durasiSlider");
+            slider.addEventListener("input", () => updateDashboard());
+            document.getElementById("menuToggle").addEventListener("click", openSidebar);
+            document.getElementById("overlay").addEventListener("click", closeSidebar);
+            document.getElementById("exportPNGbtn").addEventListener("click", () => { exportAsPNG(); closeSidebar(); });
+            document.getElementById("exportCSVbtn").addEventListener("click", () => { exportToCSV(); closeSidebar(); });
+            document.getElementById("resetParams").addEventListener("click", () => { resetToDefault(); closeSidebar(); });
+            document.getElementById("aboutInfo").addEventListener("click", () => { showModelInfo(); closeSidebar(); });
+            document.getElementById("shortcut30").addEventListener("click", () => { document.getElementById("durasiSlider").value = "30"; updateDashboard(); });
+            document.getElementById("shortcut60").addEventListener("click", () => { document.getElementById("durasiSlider").value = "60"; updateDashboard(); });
+        };
+    </script>
+</body>
+
+</html>
